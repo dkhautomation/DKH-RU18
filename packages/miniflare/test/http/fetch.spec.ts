@@ -1,16 +1,22 @@
 import { Blob } from "node:buffer";
+import { execFile } from "node:child_process";
 import http from "node:http";
+import net from "node:net";
+import { setImmediate } from "node:timers/promises";
 import { URLSearchParams } from "node:url";
+import { promisify } from "node:util";
+import { gunzipSync } from "node:zlib";
 import {
 	DeferredPromise,
 	DispatchFetchDispatcher,
 	fetch,
 	FormData,
+	Miniflare,
 } from "miniflare";
 import { errors, MockAgent, Pool } from "undici";
 import { assert, onTestFinished, test } from "vitest";
 import { WebSocketServer } from "ws";
-import { useServer } from "../test-shared";
+import { singleModuleManifest, useDispose, useServer } from "../test-shared";
 import type { CloseEvent, MessageEvent } from "miniflare";
 import type { AddressInfo } from "node:net";
 
@@ -20,6 +26,46 @@ test("fetch: performs regular http request", async ({ expect }) => {
 	const upstream = (await useServer((req, res) => res.end("upstream"))).http;
 	const res = await fetch(upstream);
 	expect(await res.text()).toBe("upstream");
+});
+test("fetch: rejects excessive content encodings without crashing the process", async ({
+	expect,
+}) => {
+	const upstream = (
+		await useServer((_req, res) => {
+			res.writeHead(200, {
+				"content-encoding": "gzip, gzip, gzip, gzip, gzip, gzip",
+				"content-length": "1",
+			});
+			res.flushHeaders();
+			res.socket?.end();
+		})
+	).http;
+
+	// An orphaned response stream used to emit an unhandled error after fetch
+	// rejected. Run in a child so that the regression must preserve process exit.
+	const result = await promisify(execFile)(
+		process.execPath,
+		[
+			"--input-type=module",
+			"-e",
+			`
+import assert from "node:assert/strict";
+import { setTimeout } from "node:timers/promises";
+const { fetch } = await import(process.argv[2]);
+await assert.rejects(fetch(process.argv[1]), (error) => {
+  assert.match(error.cause?.message ?? "", /too many content-encodings/);
+  return true;
+});
+await setTimeout(100);
+console.log("fetch rejected safely");
+`,
+			upstream.href,
+			new URL("../../dist/src/index.js", import.meta.url).href,
+		],
+		{ timeout: 10_000 }
+	);
+	expect(result.stdout.trim()).toBe("fetch rejected safely");
+	expect(result.stderr).toBe("");
 });
 test("fetch: performs http request with form data", async ({ expect }) => {
 	const echoUpstream = (
@@ -103,14 +149,14 @@ test("fetch: includes headers from web socket upgrade response", async ({
 		headers.push("Set-Cookie: key=value");
 	});
 	const port = await new Promise<number>((resolve) => {
-		server.listen(0, () => {
+		server.listen(0, "127.0.0.1", () => {
 			onTestFinished(() => {
 				server.close();
 			});
 			resolve((server.address() as AddressInfo).port);
 		});
 	});
-	const res = await fetch(`http://localhost:${port}`, {
+	const res = await fetch(`http://127.0.0.1:${port}`, {
 		headers: { upgrade: "websocket" },
 	});
 	expect(res.webSocket).toBeDefined();
@@ -260,7 +306,7 @@ test.for(["GET", "HEAD", "POST", "PUT", "DELETE", "PATCH"])(
 		const server = http.createServer((req, res) => res.end("ok"));
 		server.on("connection", () => connectionCount++);
 		const port = await new Promise<number>((resolve) => {
-			server.listen(0, () => {
+			server.listen(0, "127.0.0.1", () => {
 				onTestFinished(
 					() =>
 						new Promise<void>((resolve, reject) => {
@@ -414,3 +460,120 @@ test.for(["GET", "HEAD", "POST", "PUT", "DELETE", "PATCH"])(
 		expect(sockets.size).toBe(2);
 	}
 );
+
+test("fetch: closes the runtime connection once a rejected WebSocket upgrade body is read", async ({
+	expect,
+}) => {
+	const mf = new Miniflare({
+		host: "127.0.0.1",
+		cf: false,
+		workers: [
+			{
+				config: {
+					name: "",
+					compatibilityDate: "2025-01-01",
+					manifest: singleModuleManifest(`export default {
+						fetch() {
+							return new Response("unauthorized", { status: 401 });
+						}
+					}`),
+				},
+			},
+		],
+	});
+	useDispose(mf);
+	await mf.ready;
+
+	const before = new Set(
+		(
+			process as unknown as { _getActiveHandles(): unknown[] }
+		)._getActiveHandles()
+	);
+	const res = await mf.dispatchFetch("http://127.0.0.1/", {
+		headers: {
+			Upgrade: "websocket",
+			Connection: "Upgrade",
+			"Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==",
+			"Sec-WebSocket-Version": "13",
+		},
+	});
+	expect(res.status).toBe(401);
+	expect(await res.text()).toBe("unauthorized");
+	await setImmediate();
+	const dangling = (process as unknown as { _getActiveHandles(): unknown[] })
+		._getActiveHandles()
+		.filter(
+			(handle): handle is net.Socket =>
+				handle instanceof net.Socket && !before.has(handle) && !handle.destroyed
+		);
+	expect(
+		dangling,
+		"no socket to the runtime may linger once the response body is consumed"
+	).toEqual([]);
+});
+
+test("dispatchFetch: keeps Content-Encoding on a compressed WebSocket upgrade rejection", async ({
+	expect,
+}) => {
+	const mf = new Miniflare({
+		host: "127.0.0.1",
+		cf: false,
+		workers: [
+			{
+				config: {
+					name: "",
+					compatibilityDate: "2025-01-01",
+					manifest: singleModuleManifest(`export default {
+						fetch() {
+							return new Response("unauthorized", {
+								status: 401,
+								headers: { "Content-Encoding": "gzip" },
+							});
+						}
+					}`),
+				},
+			},
+		],
+	});
+	useDispose(mf);
+
+	const res = await mf.dispatchFetch("http://127.0.0.1/", {
+		headers: { Upgrade: "websocket", "Accept-Encoding": "gzip" },
+	});
+	expect(res.status).toBe(401);
+	expect(res.headers.get("Content-Encoding")).toBe("gzip");
+	expect(gunzipSync(await res.arrayBuffer()).toString()).toBe("unauthorized");
+});
+
+test("dispatchFetch: removes Content-Encoding from a successful WebSocket upgrade", async ({
+	expect,
+}) => {
+	const mf = new Miniflare({
+		host: "127.0.0.1",
+		cf: false,
+		workers: [
+			{
+				config: {
+					name: "",
+					compatibilityDate: "2025-01-01",
+					manifest: singleModuleManifest(`export default {
+						fetch() {
+							const [client, server] = Object.values(new WebSocketPair());
+							server.accept();
+							return new Response(null, { status: 101, webSocket: client });
+						}
+					}`),
+				},
+			},
+		],
+	});
+	useDispose(mf);
+
+	// Accepting gzip makes Miniflare's entry Worker add the header.
+	const res = await mf.dispatchFetch("http://127.0.0.1/", {
+		headers: { Upgrade: "websocket", "Accept-Encoding": "gzip" },
+	});
+	expect(res.status).toBe(101);
+	expect(res.headers.get("Content-Encoding")).toBe(null);
+	expect(res.headers.get("MF-Content-Encoding")).toBe("gzip");
+});

@@ -18,7 +18,7 @@ import type {
 	CommonYargsArgv,
 	StrictYargsOptionsToInterface,
 } from "../yargs-types";
-import type { Config } from "@cloudflare/workers-utils";
+import type { Config } from "@cloudflare/workers-utils/config";
 
 export function deleteYargs(args: CommonYargsArgv) {
 	return args.positional("ID", {
@@ -134,6 +134,7 @@ export const containersInfoCommand = createCommand({
 		owner: "Product: Cloudchamber",
 	},
 	behaviour: {
+		supportTemporary: true,
 		printBanner: (args) => !args.json && !isNonInteractiveOrCI(),
 	},
 	args: {
@@ -175,6 +176,9 @@ export const containersDeleteCommand = createCommand({
 		description: "Delete a container",
 		status: "stable",
 		owner: "Product: Cloudchamber",
+	},
+	behaviour: {
+		supportTemporary: true,
 	},
 	args: {
 		ID: {

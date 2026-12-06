@@ -11,6 +11,7 @@ import {
 	CorePaths,
 	createHTTPReducers,
 	createHTTPRevivers,
+	isDevControlCall,
 	isDurableObjectStub,
 	isFetcherFetch,
 	isHeadersLike,
@@ -133,6 +134,14 @@ export class ProxyClient {
 		// Reset `#{global,env}Proxy` so they aren't poisoned on next access
 		this.#globalProxy = undefined;
 		this.#envProxy = undefined;
+	}
+
+	/**
+	 * Resolves once synchronous proxy calls can be served without blocking the
+	 * main thread on worker startup.
+	 */
+	warm(): Promise<void> {
+		return this.#bridge.sync.warm();
 	}
 
 	setRuntimeEntryURL(runtimeEntryURL: URL) {
@@ -719,6 +728,8 @@ class ProxyStubHandler<T extends object>
 			// the Node.js event loop with `Atomics.wait()`. This allows Promise.race()
 			// and timeouts to work correctly when racing against DO method calls.
 			isDurableObjectStub(targetName) ||
+			// Dev control calls can wait on Node.js (see `isDevControlCall()`)
+			isDevControlCall(targetName, key) ||
 			// We assume every call with `ReadableStream`/`Blob` arguments is async.
 			// Note that you can't consume `ReadableStream`/`Blob` synchronously: if
 			// you tried a similar trick to `SynchronousFetcher`, blocking the main

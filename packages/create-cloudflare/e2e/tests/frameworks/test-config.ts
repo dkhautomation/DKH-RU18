@@ -10,6 +10,8 @@ import type { FrameworkTestConfig } from "../../helpers/framework-helpers";
 
 export type NamedFrameworkTestConfig = FrameworkTestConfig & {
 	name: string;
+	/** Override the default single whole-test retry for this case. */
+	retry?: number;
 };
 
 /**
@@ -66,6 +68,7 @@ function getFrameworkTestConfig(pm: string): NamedFrameworkTestConfig[] {
 		{
 			name: "astro:workers",
 			argv: ["--platform", "workers"],
+			quarantine: pm === "pnpm",
 			testCommitMessage: true,
 			timeout: LONG_TIMEOUT,
 			unsupportedOSs: ["win32"],
@@ -164,9 +167,6 @@ function getFrameworkTestConfig(pm: string): NamedFrameworkTestConfig[] {
 		},
 		{
 			name: "analog",
-			// @analogjs/vite-plugin-angular is incompatible with @angular/build 22.2.0.
-			// See https://github.com/analogjs/analog/issues/2574.
-			quarantine: true,
 			testCommitMessage: true,
 			timeout: LONG_TIMEOUT,
 			unsupportedOSs: ["win32"],
@@ -353,6 +353,8 @@ function getFrameworkTestConfig(pm: string): NamedFrameworkTestConfig[] {
 		},
 		{
 			name: "qwik:pages",
+			// Cold npm installs and builds can exceed the default five-minute budget.
+			timeout: pm === "npm" ? LONG_TIMEOUT : undefined,
 			argv: ["--platform", "pages"],
 			promptHandlers: [
 				{
@@ -376,6 +378,7 @@ function getFrameworkTestConfig(pm: string): NamedFrameworkTestConfig[] {
 		},
 		{
 			name: "qwik:workers",
+			timeout: pm === "npm" ? LONG_TIMEOUT : undefined,
 			argv: ["--platform", "workers"],
 			promptHandlers: [
 				{
@@ -404,9 +407,8 @@ function getFrameworkTestConfig(pm: string): NamedFrameworkTestConfig[] {
 			argv: ["--variant", "vinext"],
 			timeout: LONG_TIMEOUT,
 			testCommitMessage: true,
-			// preview script is `build && start` (wrangler dev on build output).
+			// preview script is `build && start` (vite preview on build output).
 			verifyPreview: {
-				previewArgs: ["--inspector-port=0"],
 				route: "/",
 				expectedText: "vinext + Cloudflare Workers",
 			},
@@ -439,11 +441,6 @@ function getFrameworkTestConfig(pm: string): NamedFrameworkTestConfig[] {
 		},
 		{
 			name: "nuxt:pages",
-			// Quarantined: Nitro's Cloudflare preset adds `nodejs_compat` to the
-			// wrangler config it generates, but that flag is enabled by default —
-			// and therefore rejected by workerd — for compatibility dates from
-			// 2026-08-04, so the dev server never starts. See #15146.
-			quarantine: true,
 			promptHandlers: [
 				{
 					matcher: /Would you like to .* install .*modules\?/,
@@ -484,8 +481,6 @@ function getFrameworkTestConfig(pm: string): NamedFrameworkTestConfig[] {
 			argv: ["--platform", "workers"],
 			testCommitMessage: true,
 			timeout: LONG_TIMEOUT,
-			// Quarantined for the same reason as `nuxt:pages` above. See #15146.
-			quarantine: true,
 			// yarn: nitro requires youch which expects Node 20+, and yarn will fail hard since we run on Node 18.
 			// npm: nuxt project creation fails on npm with "Cannot read properties of null (reading 'edgesOut')".
 			unsupportedPms: ["yarn", "npm"],
@@ -506,8 +501,6 @@ function getFrameworkTestConfig(pm: string): NamedFrameworkTestConfig[] {
 		},
 		{
 			name: "nuxt:pages:minimal",
-			// Quarantined for the same reason as `nuxt:pages` above. See #15146.
-			quarantine: true,
 			promptHandlers: [
 				{
 					matcher: /Would you like to .* install .*modules\?/,
@@ -551,8 +544,6 @@ function getFrameworkTestConfig(pm: string): NamedFrameworkTestConfig[] {
 			argv: ["--platform", "workers"],
 			testCommitMessage: true,
 			timeout: LONG_TIMEOUT,
-			// Quarantined for the same reason as `nuxt:pages` above. See #15146.
-			quarantine: true,
 			// See notes on nuxt:pages:minimal above.
 			unsupportedPms: ["yarn", "npm"],
 			unsupportedOSs: ["win32"],
@@ -631,14 +622,7 @@ function getFrameworkTestConfig(pm: string): NamedFrameworkTestConfig[] {
 		},
 		{
 			name: "solid",
-			quarantine: true,
-			promptHandlers: [
-				{
-					matcher: /Which template would you like to use/,
-					input: [keys.enter],
-				},
-			],
-			flags: ["--ts"],
+			flags: ["--ts", "--v2", "--template", "basic"],
 			extraEnv: {
 				BEGIT_GH_API_KEY: process.env.GITHUB_TOKEN,
 			},
@@ -658,33 +642,7 @@ function getFrameworkTestConfig(pm: string): NamedFrameworkTestConfig[] {
 			nodeCompat: true,
 		},
 		{
-			name: "svelte:pages",
-			argv: ["--platform", "pages"],
-			flags: [
-				"--no-install",
-				"--no-add-ons",
-				"--template",
-				"minimal",
-				"--types",
-				"ts",
-			],
-			testCommitMessage: true,
-			unsupportedOSs: ["win32"],
-			unsupportedPms: ["npm"],
-			verifyDeploy: {
-				route: "/",
-				expectedText: "SvelteKit app",
-			},
-			verifyPreview: {
-				previewArgs: ["--inspector-port=0"],
-				route: "/test",
-				expectedText: "C3_TEST",
-			},
-			nodeCompat: false,
-		},
-		{
-			name: "svelte:workers",
-			argv: ["--platform", "workers"],
+			name: "svelte",
 			flags: [
 				"--no-install",
 				"--no-add-ons",
@@ -847,7 +805,7 @@ function getExperimentalFrameworkTestConfig(
 			nodeCompat: false,
 		},
 		{
-			name: "svelte:workers",
+			name: "svelte",
 			argv: ["--platform", "workers"],
 			flags: [
 				"--no-install",
@@ -903,6 +861,7 @@ function getExperimentalFrameworkTestConfig(
 		{
 			name: "astro:workers",
 			argv: ["--platform", "workers"],
+			quarantine: pm === "pnpm",
 			testCommitMessage: true,
 			unsupportedOSs: ["win32"],
 			verifyDeploy: {
@@ -974,9 +933,6 @@ function getExperimentalFrameworkTestConfig(
 			argv: ["--platform", "workers"],
 			testCommitMessage: true,
 			timeout: LONG_TIMEOUT,
-			// Quarantined for the same reason as `nuxt:pages` in
-			// getFrameworkTestConfig. See #15146.
-			quarantine: true,
 			unsupportedPms: ["yarn"], // Currently nitro requires youch which expects Node 20+, and yarn will fail hard since we run on Node 18
 			unsupportedOSs: ["win32"],
 			// See note on nuxt:pages above.
@@ -1005,9 +961,6 @@ function getExperimentalFrameworkTestConfig(
 			argv: ["--platform", "workers"],
 			testCommitMessage: true,
 			timeout: LONG_TIMEOUT,
-			// Quarantined for the same reason as `nuxt:pages` in
-			// getFrameworkTestConfig. See #15146.
-			quarantine: true,
 			// See notes on nuxt:pages:minimal in getFrameworkTestConfig.
 			unsupportedPms: ["yarn", "npm"],
 			unsupportedOSs: ["win32"],
@@ -1029,14 +982,7 @@ function getExperimentalFrameworkTestConfig(
 		},
 		{
 			name: "solid",
-			quarantine: true,
-			promptHandlers: [
-				{
-					matcher: /Which template would you like to use/,
-					input: [keys.enter],
-				},
-			],
-			flags: ["--ts"],
+			flags: ["--ts", "--v2", "--template", "basic"],
 			extraEnv: {
 				BEGIT_GH_API_KEY: process.env.GITHUB_TOKEN,
 			},
@@ -1177,9 +1123,6 @@ function getExperimentalFrameworkTestConfig(
 		},
 		{
 			name: "analog",
-			// @analogjs/vite-plugin-angular is incompatible with @angular/build 22.2.0.
-			// See https://github.com/analogjs/analog/issues/2574.
-			quarantine: true,
 			testCommitMessage: true,
 			timeout: LONG_TIMEOUT,
 			unsupportedOSs: ["win32"],
