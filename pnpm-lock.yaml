@@ -2674,8 +2674,8 @@ importers:
         specifier: ^7.1.0
         version: 7.1.0
       hono:
-        specifier: ^4.13.16
-        version: 4.13.16
+        specifier: ^4.13.26
+        version: 4.13.26
       http-cache-semantics:
         specifier: ^4.1.0
         version: 4.1.1
@@ -3070,10 +3070,10 @@ importers:
     dependencies:
       '@hono/zod-validator':
         specifier: ^0.8.0
-        version: 0.8.0(hono@4.13.11)(zod@4.6.6)
+        version: 0.8.0(hono@4.13.26)(zod@4.6.6)
       hono:
-        specifier: ^4.13.11
-        version: 4.13.11
+        specifier: ^4.13.26
+        version: 4.13.26
       zod:
         specifier: catalog:default
         version: 4.6.6
@@ -11676,12 +11676,8 @@ packages:
   heap@0.2.7:
     resolution: {integrity: sha512-2bsegYkkHO+h/9MGbn6KWcE45cHZgPANo5LXF7EvWdT0yT2EguSVO1nDgU5c8+ZOPwp2vMNa7YFsJhVcDR9Sdg==}
 
-  hono@4.13.11:
-    resolution: {integrity: sha512-/SMX/RQNJn7oNmFwH6DtwDqcrzZU2otm1FD6OJe2cWF6cfy/F8hq0XVBv7xW3FTJshRQwuBnXHDq2kNsdZnshg==}
-    engines: {node: '>=16.9.0'}
-
-  hono@4.13.16:
-    resolution: {integrity: sha512-AOLOEhvrV+iH92xXCnFr/5+3KjPKcI3xP63XJtX5spAnkznPdHijlIsUTpi7/9EhWqrTCekw5c5zh1K+YsVw7A==}
+  hono@4.13.26:
+    resolution: {integrity: sha512-VHFrQfA69ha3J0bpxZ0P0GgoKVv6vMH6kmhYC5jmWfRrDt3z5GspR7UrCSyDAc63reI9VvsfdWvPUXjzNU3xYQ==}
     engines: {node: '>=16.9.0'}
 
   hookable@5.5.3:
@@ -17074,13 +17070,13 @@ snapshots:
     dependencies:
       typescript: 6.0.3
 
-  '@hono/node-server@1.19.11(hono@4.13.16)':
+  '@hono/node-server@1.19.11(hono@4.13.26)':
     dependencies:
-      hono: 4.13.16
+      hono: 4.13.26
 
-  '@hono/zod-validator@0.8.0(hono@4.13.11)(zod@4.6.6)':
+  '@hono/zod-validator@0.8.0(hono@4.13.26)(zod@4.6.6)':
     dependencies:
-      hono: 4.13.11
+      hono: 4.13.26
       zod: 4.6.6
 
   '@humanfs/core@0.19.1': {}
@@ -17989,13 +17985,13 @@ snapshots:
       '@electric-sql/pglite': 0.4.1
       '@electric-sql/pglite-socket': 0.1.1(@electric-sql/pglite@0.4.1)
       '@electric-sql/pglite-tools': 0.3.1(@electric-sql/pglite@0.4.1)
-      '@hono/node-server': 1.19.11(hono@4.13.16)
+      '@hono/node-server': 1.19.11(hono@4.13.26)
       '@prisma/get-platform': 7.2.0
       '@prisma/query-plan-executor': 7.2.0
       '@prisma/streams-local': 0.1.2
       foreground-child: 3.3.1
       get-port-please: 3.2.0
-      hono: 4.13.16
+      hono: 4.13.26
       http-status-codes: 2.3.0
       pathe: 2.0.3
       proper-lockfile: 4.1.2
@@ -21795,9 +21791,7 @@ snapshots:
 
   heap@0.2.7: {}
 
-  hono@4.13.11: {}
-
-  hono@4.13.16: {}
+  hono@4.13.26: {}
 
   hookable@5.5.3: {}
 
