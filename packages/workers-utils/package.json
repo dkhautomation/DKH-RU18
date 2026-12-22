@@ -140,7 +140,7 @@
 		"glob-to-regexp": "0.4.1",
 		"hash-wasm": "4.13.0",
 		"jsonc-parser": "catalog:default",
-		"minimatch": "^5.1.9",
+		"minimatch": "^6.2.2",
 		"open": "catalog:default",
 		"signal-exit": "catalog:default",
 		"smol-toml": "catalog:default",

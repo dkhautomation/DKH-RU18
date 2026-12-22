@@ -4648,8 +4648,8 @@ importers:
         specifier: catalog:default
         version: 3.2.0
       minimatch:
-        specifier: ^5.1.9
-        version: 5.1.9
+        specifier: ^6.2.2
+        version: 6.2.3
       open:
         specifier: catalog:default
         version: 11.0.0
@@ -4941,8 +4941,8 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0
       minimatch:
-        specifier: ^5.1.9
-        version: 5.1.9
+        specifier: ^6.2.2
+        version: 6.2.3
       mock-socket:
         specifier: ^9.3.1
         version: 9.3.1
@@ -12535,6 +12535,10 @@ packages:
 
   minimatch@5.1.9:
     resolution: {integrity: sha512-7o1wEA2RyMP7Iu7GNba9vc0RWWGACJOCZBJX2GJWip0ikV+wcOsgVuY9uE8CPiyQhkGFSlhuSkZPavN7u1c2Fw==}
+    engines: {node: '>=10'}
+
+  minimatch@6.2.3:
+    resolution: {integrity: sha512-5rvZbDy5y2k40rre/0OBbYnl03en25XPU3gOVO7532beGMjAipq88VdS9OeLOZNrD+Tb0lDhBJHZ7Gcd8qKlPg==}
     engines: {node: '>=10'}
 
   minimatch@7.4.6:
@@ -22597,6 +22601,10 @@ snapshots:
       brace-expansion: 1.1.11
 
   minimatch@5.1.9:
+    dependencies:
+      brace-expansion: 2.1.7
+
+  minimatch@6.2.3:
     dependencies:
       brace-expansion: 2.1.7
 
