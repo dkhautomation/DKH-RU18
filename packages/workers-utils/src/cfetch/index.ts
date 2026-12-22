@@ -1,6 +1,6 @@
 import assert from "node:assert";
 import { URLSearchParams } from "node:url";
-import { fetch, FormData, Headers, Response } from "undici";
+import { FormData, Headers, Response } from "undici";
 import { addCustomApiHeaders } from "../custom-api-headers";
 import {
 	getCloudflareApiBaseUrl,
@@ -8,6 +8,7 @@ import {
 	getTraceHeader,
 } from "../environment-variables/misc-variables";
 import { UserError } from "../errors";
+import { fetch } from "../http-transport";
 import { APIError, parseJSON } from "../parse";
 import { sanitizeHeaders } from "../sanitize-headers";
 import { type FetchError, maybeThrowFriendlyError } from "./errors";
@@ -509,6 +510,7 @@ export function throwFetchError(
 	if (code) {
 		error.code = code;
 	}
+	error.codes = errors.map((err) => err.code).filter(Number.isInteger);
 	// hoist the first error's `meta` (if any) so consumers can inspect
 	// endpoint-specific structured error payloads without re-parsing the body
 	const meta = errors[0]?.meta;

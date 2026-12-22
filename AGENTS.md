@@ -40,7 +40,6 @@ unless the task and environment support them.
 | Add or modify a Wrangler command            | `packages/wrangler/src/`                                              | Commands are registered from `src/index.ts`.                  |
 | Change local development behavior           | `packages/miniflare/src/`                                             | `src/index.ts` contains the main `Miniflare` class.           |
 | Modify embedded runtime workers             | `packages/miniflare/src/workers/`                                     | Worker scripts use `worker:` virtual imports.                 |
-| Change project scaffolding                  | `packages/create-cloudflare/`                                         | Templates and framework support live here.                    |
 | Change the Vite integration                 | `packages/vite-plugin-cloudflare/`                                    | Includes package-specific playgrounds.                        |
 | Change the Vitest integration               | `packages/vitest-plugin/`                                             | Vitest integration for tests running in workerd.              |
 | Change shared config handling               | `packages/workers-utils/src/config/`                                  | Shared types, normalization, and validation.                  |
@@ -48,7 +47,7 @@ unless the task and environment support them.
 | Change deploy or versions-upload validation | `packages/deploy-helpers/src/deploy/helpers/validate-worker-props.ts` | Keep deploy and versions-upload behavior aligned.             |
 | Add a fixture                               | `fixtures/`                                                           | Fixtures are workspace members with their own `package.json`. |
 | Change CI                                   | `.github/workflows/`                                                  | `test-and-check.yml` is the main test workflow.               |
-| Change deployment tooling                   | `tools/deployments/`                                                  | Scripts run directly through `esbuild-register`.              |
+| Change deployment tooling                   | `tools/deployments/`                                                  | Scripts run directly with Node.js type stripping.             |
 | Create a changeset                          | `.changeset/README.md`                                                | Read this file before deciding whether one is required.       |
 
 Turbo orchestrates workspace tasks. Shared TypeScript configuration lives in
@@ -96,11 +95,9 @@ relying on a duplicated list of every enforced rule. In particular:
 - Lint-disable comments require a reason after `--`.
 - In Wrangler, use the logger rather than calling `console.*` directly, except
   inside the logger implementation.
-- For Cloudflare v4 API calls, prefer the existing request helpers such as
+- For Cloudflare v4 API calls, use the existing request helpers such as
   `fetchResult`, `fetchListResult`, and `fetchPagedListResult`. Reuse or inject
-  these helpers in shared packages rather than adding the `cloudflare` package
-  solely for a simple request. Use the Cloudflare TypeScript SDK when its
-  generated API surface or behavior is materially useful.
+  these helpers in shared packages rather than adding the `cloudflare` package.
 - Import `ci-info` through its default export.
 
 oxfmt determines whitespace, quoting, import order, and package.json sorting.

@@ -56,6 +56,9 @@ function createHotChannel(
 	}
 
 	return {
+		// The module runner fetches modules through a service binding, so this channel is never
+		// exposed over the network. `server.fs` still applies to files requested over HTTP.
+		skipFsCheck: true,
 		send(payload) {
 			const webSocket = webSocketContainer.webSocket;
 			const message = JSON.stringify(payload);
@@ -375,7 +378,11 @@ export function createCloudflareEnvironmentOptions({
 							plugins: [
 								// In Vite 8, `require` calls are not automatically replaced when the format is ESM and `platform` is `neutral`
 								vite.esmExternalRequirePlugin({
-									external: [nodeBuiltinsRE],
+									external: [
+										nodeBuiltinsRE,
+										...(userConfig.environments?.[environmentName]?.optimizeDeps
+											?.exclude ?? []),
+									],
 									skipDuplicateCheck: true,
 								}),
 							],

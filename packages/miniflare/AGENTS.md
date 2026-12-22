@@ -38,7 +38,7 @@ Local dev simulator for Cloudflare Workers, powered by workerd runtime. Main cla
 
 ## TypeScript
 
-- Does NOT extend shared `@cloudflare/workers-tsconfig` — has its own full config
+- The main `tsconfig.json` is standalone; `scripts/tsconfig.json` extends `@cloudflare/workers-tsconfig`
 - Uses `experimentalDecorators`
 - Path aliases: `miniflare:shared`, `miniflare:zod`
 - `declaration: true` (emits .d.ts)
@@ -64,7 +64,7 @@ Local dev simulator for Cloudflare Workers, powered by workerd runtime. Main cla
 ## Generated Files
 
 - `src/runtime/config/generated/workerd.ts` — generated Cap'n Proto types, do not edit directly
-- `src/workers/local-explorer/openapi.local.json` — generated from `scripts/openapi-filter-config.ts`, modify the config not the output
+- `src/workers/local-explorer/openapi.local.json` — generated from `scripts/openapi-filter-config.mts`, modify the config not the output
 
 ## Version Pinning
 

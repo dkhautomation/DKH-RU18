@@ -1,9 +1,9 @@
 {
 	"name": "@cloudflare/devprod-status-bot",
-	"version": "1.5.1",
+	"version": "1.5.2",
 	"private": true,
 	"scripts": {
-		"check:type": "tsc && tsc -p tsconfig.tests.json",
+		"check:type": "tsrs && tsrs -p tsconfig.tests.json",
 		"deploy": "wrangler deploy",
 		"test:ci": "vitest run"
 	},

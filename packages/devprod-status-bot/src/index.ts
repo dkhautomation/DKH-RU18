@@ -309,6 +309,39 @@ function isCheckRunCompleted(
 	);
 }
 
+/** Returns the cleanup outcome and its validated GitHub Actions job URL if an alert is needed. */
+function getE2EProjectCleanupFailure(message: WebhookEvent) {
+	if (
+		!isCheckRunCompleted(message) ||
+		message.repository?.full_name !== "cloudflare/workers-sdk"
+	) {
+		return null;
+	}
+
+	const checkRun = message.check_run;
+	if (
+		checkRun?.app?.slug !== "github-actions" ||
+		checkRun.name !== "Cleanup Test Projects" ||
+		(checkRun.conclusion !== "failure" &&
+			checkRun.conclusion !== "timed_out" &&
+			checkRun.conclusion !== "cancelled")
+	) {
+		return null;
+	}
+
+	const jobUrl = checkRun.html_url;
+	if (
+		typeof jobUrl !== "string" ||
+		!/^https:\/\/github\.com\/cloudflare\/workers-sdk\/actions\/runs\/[0-9]+\/job\/[0-9]+$/.test(
+			jobUrl
+		)
+	) {
+		return null;
+	}
+
+	return { jobUrl, conclusion: checkRun.conclusion };
+}
+
 /**
  * Returns information about a failed Version Packages PR check run, or null if the event is not relevant.
  */
@@ -368,11 +401,7 @@ async function isCancelledTestSummary(
 		repo: string;
 	}
 ): Promise<boolean> {
-	if (
-		checkRun.conclusion !== "failure" ||
-		(checkRun.name !== "Tests" &&
-			!/^C3 E2E \(.+\) - frameworks$/.test(checkRun.name))
-	) {
+	if (checkRun.conclusion !== "failure" || checkRun.name !== "Tests") {
 		return false;
 	}
 
@@ -410,13 +439,9 @@ async function isCancelledTestSummary(
 				check_runs: CheckResult[];
 				total_count: number;
 			}>();
-			// Each C3 summary depends on the entire framework shard matrix,
-			// including the shards for other package managers.
 			dependencies.push(
 				...check_runs.filter((check) =>
-					checkRun.name === "Tests"
-						? check.name.startsWith("Test partition (")
-						: /^C3 E2E \(.+\) - frameworks \d+\/\d+$/.test(check.name)
+					check.name.startsWith("Test partition (")
 				)
 			);
 			fetchedCount += check_runs.length;
@@ -895,6 +920,22 @@ export default {
 				await sendVersionPackagesCIFailureAlert(
 					env.ALERTS_WEBHOOK,
 					maybeVersionPackagesFailure
+				);
+			}
+			const cleanupFailure = getE2EProjectCleanupFailure(body);
+			if (cleanupFailure) {
+				const { jobUrl, conclusion } = cleanupFailure;
+				const titles = {
+					failure: "❌ *E2E Project Cleanup failed*",
+					timed_out: "⏱️ *E2E Project Cleanup timed out*",
+					cancelled: "⚠️ *E2E Project Cleanup cancelled (possibly timed out)*",
+				};
+				await sendMessage(
+					env.ALERTS_WEBHOOK,
+					{
+						text: `${titles[conclusion]}\n<${jobUrl}|View Cleanup Test Projects job>`,
+					},
+					"-e2e-project-cleanup-failure"
 				);
 			}
 			// Notifies when an issue is opened with the `api` label, or the `api` label is added to an existing issue

@@ -32,7 +32,8 @@ function getWorkerNameToWorkerEntrypointExportsMap(
 			}
 		}
 		for (const [name, value] of Object.entries(worker.config.exports ?? {})) {
-			if (value.type === "worker") {
+			// The default export is always wrapped separately
+			if (value.type === "worker" && name !== "default") {
 				workerNameToWorkerEntrypointExportsMap
 					.get(worker.config.name)
 					?.add(name);
@@ -210,12 +211,11 @@ export function compareWorkerNameToExportTypesMaps(
 ): boolean {
 	for (const workerName of newWorkerNameToExportTypesMap.keys()) {
 		const oldExportTypes = oldWorkerNameToExportTypesMap.get(workerName);
-		assert(oldExportTypes, "Expected old export types to be defined");
 		const newExportTypes = newWorkerNameToExportTypesMap.get(workerName);
 		assert(newExportTypes, "Expected new export types to be defined");
-		const hasChanged = compareExportTypes(oldExportTypes, newExportTypes);
 
-		if (hasChanged) {
+		// A Worker that was just added or renamed has no old export types
+		if (!oldExportTypes || compareExportTypes(oldExportTypes, newExportTypes)) {
 			return true;
 		}
 	}

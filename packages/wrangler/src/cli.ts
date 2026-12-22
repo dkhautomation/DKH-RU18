@@ -3,7 +3,6 @@
  * It also re-exports the public API of the package.
  */
 
-import "cloudflare/shims/web";
 import process from "node:process";
 import { FatalError, splitSqlQuery } from "@cloudflare/workers-utils";
 import { hideBin } from "yargs/helpers";
@@ -30,6 +29,7 @@ import type {
 	Binding,
 	GetPlatformProxyOptions,
 	PlatformProxy,
+	PlatformProxyCfProperties,
 	RemoteProxySession,
 	SourcelessWorkerOptions,
 	StartRemoteProxySessionOptions,
@@ -93,6 +93,7 @@ export type {
 	Unstable_RawEnvironment,
 	GetPlatformProxyOptions,
 	PlatformProxy,
+	PlatformProxyCfProperties,
 	SourcelessWorkerOptions,
 	Unstable_MiniflareWorkerOptions,
 	Experimental_GenerateTypesOptions,

@@ -1,5 +1,8 @@
 import { describe, test } from "vitest";
-import { getInitialWorkerNameToExportTypesMap } from "../export-types";
+import {
+	compareWorkerNameToExportTypesMaps,
+	getInitialWorkerNameToExportTypesMap,
+} from "../export-types";
 import type { Worker, WorkersResolvedConfig } from "../plugin-config";
 
 function createWorker(
@@ -56,6 +59,23 @@ describe("initial Worker export types", () => {
 				["entry", { ConfiguredEntrypoint: "WorkerEntrypoint" }],
 				["auxiliary", { BoundEntrypoint: "WorkerEntrypoint" }],
 			])
+		);
+	});
+
+	test("excludes the default export when it is declared in exports", ({
+		expect,
+	}) => {
+		const resolvedConfig = createResolvedConfig([
+			createWorker("entry", {
+				exports: {
+					default: { type: "worker", cache: { enabled: false } },
+					Media: { type: "worker", cache: { enabled: true } },
+				},
+			}),
+		]);
+
+		expect(getInitialWorkerNameToExportTypesMap(resolvedConfig)).toEqual(
+			new Map([["entry", { Media: "WorkerEntrypoint" }]])
 		);
 	});
 
@@ -191,4 +211,13 @@ describe("initial Worker export types", () => {
 			])
 		);
 	});
+});
+
+test("treats a Worker with no old export types as changed", ({ expect }) => {
+	expect(
+		compareWorkerNameToExportTypesMaps(
+			new Map([["old-name", { Api: "WorkerEntrypoint" }]]),
+			new Map([["new-name", { Api: "WorkerEntrypoint" }]])
+		)
+	).toBe(true);
 });
