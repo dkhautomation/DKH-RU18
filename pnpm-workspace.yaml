@@ -156,7 +156,7 @@ catalog:
 
   "@vitest/ui": "5.0.4"
   typescript: "6.0.3"
-  undici: "8.13.1"
+  undici: "8.14.0"
   # Override undici-types from @types/node so that the Cloudflare SDK typings match our installed
   # version of Undici
   undici-types: "8.13.1"
