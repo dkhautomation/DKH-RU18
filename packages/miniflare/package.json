@@ -97,7 +97,7 @@
 		"fast-xml-validator": "^1.4.2",
 		"get-port": "^7.1.0",
 		"hono": "^4.13.16",
-		"http-cache-semantics": "^4.1.0",
+		"http-cache-semantics": "^4.3.0",
 		"jsonc-parser": "catalog:default",
 		"kleur": "^4.1.5",
 		"mdream": "2.1.0",
